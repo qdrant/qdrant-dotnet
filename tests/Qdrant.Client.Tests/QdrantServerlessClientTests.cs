@@ -142,6 +142,17 @@ public sealed class QdrantServerlessClientTests : IAsyncLifetime
 
 		await Eventually(async () =>
 		{
+			var facet = await Client.FacetAsync(new FacetCounts
+			{
+				CollectionName = _collectionName,
+				Key = "color",
+				Exact = true
+			});
+			return facet.Hits.Count == 2 && facet.Hits.All(hit => hit.Count == 1);
+		});
+
+		await Eventually(async () =>
+		{
 			var hits = await Client.QueryAsync(_collectionName, new[] { 1f, 0, 0, 0 });
 			return hits.Count == 2 && hits[0].Id.Num == 1;
 		});

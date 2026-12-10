@@ -407,6 +407,40 @@ public class QdrantServerlessClient : IDisposable
 			request,
 			cancellationToken).ConfigureAwait(false)).Result.Count;
 
+	/// <inheritdoc cref="QdrantClient.FacetAsync(string, string, Filter?, ulong, bool, ReadConsistency?, ShardKeySelector?, TimeSpan?, CancellationToken)"/>
+	/// <remarks>
+	/// The key needs a payload index that supports exact match (keyword, integer with lookup, uuid or bool).
+	/// </remarks>
+	public Task<FacetResponse> FacetAsync(
+		string collectionName,
+		string key,
+		Filter? filter = null,
+		ulong limit = 10,
+		bool exact = false,
+		ReadConsistency? readConsistency = null,
+		ShardKeySelector? shardKeySelector = null,
+		TimeSpan? timeout = null,
+		CancellationToken cancellationToken = default)
+		=> _points.FacetAsync(collectionName, key, filter, limit, exact, readConsistency, shardKeySelector, timeout, cancellationToken);
+
+	/// <summary>
+	/// Counts the points for each value of a payload field, among the points that match the filter.
+	/// The key needs a payload index that supports exact match (keyword, integer with lookup, uuid or bool).
+	/// </summary>
+	/// <param name="request">The facet counts request.</param>
+	/// <param name="cancellationToken">
+	/// The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
+	/// </param>
+	public Task<FacetResponse> FacetAsync(
+		FacetCounts request,
+		CancellationToken cancellationToken = default)
+		=> Call(
+			nameof(LoggingExtensions.Facet),
+			r => _logger.Facet(r.CollectionName),
+			(options, r) => _pointsClient.FacetAsync(r, options),
+			request,
+			cancellationToken);
+
 	/// <inheritdoc cref="QdrantClient.UpsertAsync(string, IReadOnlyList{PointStruct}, bool, WriteOrderingType?, ShardKeySelector?, CancellationToken)"/>
 	public Task<UpdateResult> UpsertAsync(
 		string collectionName,
