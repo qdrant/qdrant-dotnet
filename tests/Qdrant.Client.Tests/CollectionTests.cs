@@ -104,6 +104,36 @@ public class CollectionTests : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task CreateCollection_with_indexing_and_rescoring()
+	{
+		await _client.CreateCollectionAsync(new CreateCollection
+		{
+			CollectionName = "collection_1",
+			VectorsConfig = new VectorsConfig { Params = new VectorParams { Size = 4, Distance = Distance.Cosine } },
+			HnswConfig = new HnswConfigDiff
+			{
+				IndexingAlgorithm = IndexingAlgorithm.Hnsw,
+				IndexingEffort = IndexingEffort.High
+			},
+			RescoringStrategy = RescoringStrategy.RescoringBySegment
+		});
+
+		var info = await _client.GetCollectionInfoAsync("collection_1");
+		info.Config.HnswConfig.IndexingAlgorithm.Should().Be(IndexingAlgorithm.Hnsw);
+		info.Config.HnswConfig.IndexingEffort.Should().Be(IndexingEffort.High);
+		info.Config.RescoringStrategy.Should().Be(RescoringStrategy.RescoringBySegment);
+
+		await _client.UpdateCollectionAsync(new UpdateCollection
+		{
+			CollectionName = "collection_1",
+			RescoringStrategy = RescoringStrategy.RescoringByShard
+		});
+
+		info = await _client.GetCollectionInfoAsync("collection_1");
+		info.Config.RescoringStrategy.Should().Be(RescoringStrategy.RescoringByShard);
+	}
+
+	[Fact]
 	public async Task RecreateCollection_with_id_tracker()
 	{
 		await _client.CreateCollectionAsync("collection_1", new VectorParams { Size = 4, Distance = Distance.Cosine });

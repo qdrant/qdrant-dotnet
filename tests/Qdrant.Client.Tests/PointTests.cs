@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Grpc.Core;
 using Qdrant.Client.Grpc;
 using Xunit;
 using static Qdrant.Client.Grpc.Conditions;
@@ -524,6 +525,84 @@ public class PointTests : IAsyncLifetime
 		);
 
 		Assert.Equal(2, points.Count);
+	}
+
+	[Fact]
+	public async Task QueryWithPrefetchAndDbsf()
+	{
+		await CreateAndSeedCollection("collection_1");
+
+		var points = await _client.QueryAsync(
+			"collection_1",
+			query: new Dbsf { Weights = { 1f, 2f } },
+			prefetch: new List<PrefetchQuery>
+			{
+				new() { Query = new float[] { 10.5f, 11.5f } },
+				new() { Query = new float[] { 3.5f, 4.5f } }
+			}
+		);
+
+		Assert.Equal(2, points.Count);
+	}
+
+	[Fact]
+	public async Task QueryWithPrefetchScores()
+	{
+		await CreateAndSeedCollection("collection_1");
+
+		var direct = await _client.QueryAsync("collection_1", query: new float[] { 10.5f, 11.5f });
+
+		var request = new QueryPoints
+		{
+			CollectionName = "collection_1",
+			Query = Fusion.Rrf,
+			Prefetch = { new PrefetchQuery { Query = new float[] { 10.5f, 11.5f } } },
+			WithPrefetchScores = true
+		};
+		var points = await _client.QueryAsync(request);
+
+		points.Should().HaveCount(direct.Count);
+		foreach (var point in points)
+		{
+			var prefetch = Assert.Single(point.Prefetch);
+			prefetch.KindCase.Should().Be(PrefetchResult.KindOneofCase.Score);
+			// The prefetch score is the score before fusion, i.e. the plain query score.
+			prefetch.Score.Should().BeApproximately(direct.Single(p => p.Id.Equals(point.Id)).Score, 1e-6f);
+		}
+
+		request.WithPrefetchScores = false;
+		var disabled = await _client.QueryAsync(request);
+
+		disabled.Should().HaveCount(direct.Count);
+		disabled.Should().OnlyContain(p => p.Prefetch.Count == 0);
+	}
+
+	[Fact]
+	public async Task QueryBatch_with_on_error_fail_query()
+	{
+		await CreateAndSeedCollection("collection_1");
+
+		var request = new QueryBatchPoints
+		{
+			CollectionName = "collection_1",
+			QueryPoints =
+			{
+				new QueryPoints { Query = new float[] { 10.5f, 11.5f } },
+				new QueryPoints { Query = new RecommendInput { Positive = { 424242ul } } }
+			}
+		};
+
+		// Default (FailBatch): one bad query fails the whole batch.
+		await Assert.ThrowsAsync<RpcException>(() => _client.QueryBatchAsync(request));
+
+		request.OnError = BatchErrorMode.FailQuery;
+		var results = await _client.QueryBatchAsync(request);
+
+		results.Should().HaveCount(2);
+		results[0].Error.Should().BeNull();
+		results[0].Result.Should().HaveCount(2);
+		results[1].Error.Code.Should().Be(QueryBatchErrorCode.PointNotFound);
+		results[1].Error.PointId.Num.Should().Be(424242ul);
 	}
 
 	[Fact]

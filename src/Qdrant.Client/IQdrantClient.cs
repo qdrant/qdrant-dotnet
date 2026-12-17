@@ -404,6 +404,15 @@ public interface IQdrantClient
 		TimeSpan? timeout = null,
 		CancellationToken cancellationToken = default);
 
+	/// <summary>
+	/// Updates parameters of a collection from an <see cref="UpdateCollection"/> request.
+	/// </summary>
+	/// <param name="request">The collection update.</param>
+	/// <param name="cancellationToken">
+	/// The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
+	/// </param>
+	Task UpdateCollectionAsync(UpdateCollection request, CancellationToken cancellationToken = default);
+
 	#endregion UpdateCollection
 
 	#region Alias management
@@ -2168,7 +2177,8 @@ public interface IQdrantClient
 	#region Snapshot management
 
 	/// <summary>
-	/// Create snapshot for a given collection.
+	/// Create snapshot for a given collection. Waits until the snapshot is created.
+	/// To create it in the background, call <c>QdrantGrpcClient.Snapshots.CreateAsync</c> with <c>Wait</c> set to <c>false</c>.
 	/// </summary>
 	/// <param name="collectionName">The name of the collection</param>
 	/// <param name="cancellationToken">
@@ -2238,6 +2248,28 @@ public interface IQdrantClient
 		CancellationToken cancellationToken = default);
 
 	/// <summary>
+	/// Universally query points from a <see cref="QueryPoints"/> request.
+	/// </summary>
+	/// <param name="request">The query request.</param>
+	/// <param name="cancellationToken">
+	/// The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
+	/// </param>
+	Task<IReadOnlyList<ScoredPoint>> QueryAsync(QueryPoints request, CancellationToken cancellationToken = default);
+
+	/// <summary>
+	/// Universally query points in batch from a <see cref="QueryBatchPoints"/> request.
+	/// A query with no collection name uses the collection of the batch.
+	/// With <see cref="QueryBatchPoints.OnError"/> set to <see cref="BatchErrorMode.FailQuery"/>, a query that fails on its own,
+	/// such as one that references a missing point, reports the error in <see cref="BatchResult.Error"/> and the other queries still run.
+	/// Timeouts, unavailable shards and strict mode errors still fail the call.
+	/// </summary>
+	/// <param name="request">The batch query request.</param>
+	/// <param name="cancellationToken">
+	/// The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
+	/// </param>
+	Task<IReadOnlyList<BatchResult>> QueryBatchAsync(QueryBatchPoints request, CancellationToken cancellationToken = default);
+
+	/// <summary>
 	/// Universally query points.
 	/// Covers all capabilities of search, recommend, discover, filters.
 	/// Grouped by a payload field.
@@ -2291,7 +2323,8 @@ public interface IQdrantClient
 	Task<IReadOnlyList<SnapshotDescription>> ListSnapshotsAsync(string collectionName, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Delete snapshot for a given collection.
+	/// Delete snapshot for a given collection. Waits until the snapshot is deleted.
+	/// To delete it in the background, call <c>QdrantGrpcClient.Snapshots.DeleteAsync</c> with <c>Wait</c> set to <c>false</c>.
 	/// </summary>
 	/// <param name="collectionName">The name of the collection</param>
 	/// <param name="snapshotName">The name of the snapshot</param>
@@ -2301,7 +2334,8 @@ public interface IQdrantClient
 	Task DeleteSnapshotAsync(string collectionName, string snapshotName, CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Create snapshot for a whole storage.
+	/// Create snapshot for a whole storage. Waits until the snapshot is created.
+	/// To create it in the background, call <c>QdrantGrpcClient.Snapshots.CreateFullAsync</c> with <c>Wait</c> set to <c>false</c>.
 	/// </summary>
 	/// <param name="cancellationToken">
 	/// The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
@@ -2317,7 +2351,8 @@ public interface IQdrantClient
 	Task<IReadOnlyList<SnapshotDescription>> ListFullSnapshotsAsync(CancellationToken cancellationToken = default);
 
 	/// <summary>
-	/// Delete snapshot for a whole storage.
+	/// Delete snapshot for a whole storage. Waits until the snapshot is deleted.
+	/// To delete it in the background, call <c>QdrantGrpcClient.Snapshots.DeleteFullAsync</c> with <c>Wait</c> set to <c>false</c>.
 	/// </summary>
 	/// <param name="snapshotName">The name of the snapshot</param>
 	/// <param name="cancellationToken">
