@@ -1153,7 +1153,13 @@ public class QdrantClient : IQdrantClient, IDisposable
 		if (metadata is not null)
 			request.Metadata.Add(metadata);
 
-		_logger.UpdateCollection(collectionName);
+		await UpdateCollectionAsync(request, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <inheritdoc />
+	public async Task UpdateCollectionAsync(UpdateCollection request, CancellationToken cancellationToken = default)
+	{
+		_logger.UpdateCollection(request.CollectionName);
 
 		try
 		{
@@ -1165,7 +1171,7 @@ public class QdrantClient : IQdrantClient, IDisposable
 				.ConfigureAwait(false);
 
 			if (!response.Result)
-				throw new QdrantException($"Collection '{collectionName}' could not be updated");
+				throw new QdrantException($"Collection '{request.CollectionName}' could not be updated");
 		}
 		catch (Exception e)
 		{
@@ -4597,7 +4603,8 @@ public class QdrantClient : IQdrantClient, IDisposable
 	#region Snapshot management
 
 	/// <summary>
-	/// Create snapshot for a given collection.
+	/// Create snapshot for a given collection. Waits until the snapshot is created.
+	/// To create it in the background, call <c>QdrantGrpcClient.Snapshots.CreateAsync</c> with <c>Wait</c> set to <c>false</c>.
 	/// </summary>
 	/// <param name="collectionName">The name of the collection</param>
 	/// <param name="cancellationToken">
@@ -4705,7 +4712,13 @@ public class QdrantClient : IQdrantClient, IDisposable
 		if (timeout is not null)
 			request.Timeout = ConvertTimeout(timeout);
 
-		_logger.Query(collectionName);
+		return await QueryAsync(request, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <inheritdoc />
+	public async Task<IReadOnlyList<ScoredPoint>> QueryAsync(QueryPoints request, CancellationToken cancellationToken = default)
+	{
+		_logger.Query(request.CollectionName);
 
 		try
 		{
@@ -4763,7 +4776,20 @@ public class QdrantClient : IQdrantClient, IDisposable
 		if (timeout is not null)
 			request.Timeout = ConvertTimeout(timeout);
 
-		_logger.QueryBatch(collectionName);
+		return await QueryBatchAsync(request, cancellationToken).ConfigureAwait(false);
+	}
+
+	/// <inheritdoc />
+	public async Task<IReadOnlyList<BatchResult>> QueryBatchAsync(QueryBatchPoints request, CancellationToken cancellationToken = default)
+	{
+		if (request.QueryPoints.Any(query => query.CollectionName.Length == 0))
+		{
+			request = request.Clone();
+			foreach (var query in request.QueryPoints.Where(query => query.CollectionName.Length == 0))
+				query.CollectionName = request.CollectionName;
+		}
+
+		_logger.QueryBatch(request.CollectionName);
 
 		try
 		{
@@ -4920,7 +4946,8 @@ public class QdrantClient : IQdrantClient, IDisposable
 	}
 
 	/// <summary>
-	/// Delete snapshot for a given collection.
+	/// Delete snapshot for a given collection. Waits until the snapshot is deleted.
+	/// To delete it in the background, call <c>QdrantGrpcClient.Snapshots.DeleteAsync</c> with <c>Wait</c> set to <c>false</c>.
 	/// </summary>
 	/// <param name="collectionName">The name of the collection</param>
 	/// <param name="snapshotName">The name of the snapshot</param>
@@ -4948,7 +4975,8 @@ public class QdrantClient : IQdrantClient, IDisposable
 	}
 
 	/// <summary>
-	/// Create snapshot for a whole storage.
+	/// Create snapshot for a whole storage. Waits until the snapshot is created.
+	/// To create it in the background, call <c>QdrantGrpcClient.Snapshots.CreateFullAsync</c> with <c>Wait</c> set to <c>false</c>.
 	/// </summary>
 	/// <param name="cancellationToken">
 	/// The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
@@ -5004,7 +5032,8 @@ public class QdrantClient : IQdrantClient, IDisposable
 	}
 
 	/// <summary>
-	/// Delete snapshot for a whole storage.
+	/// Delete snapshot for a whole storage. Waits until the snapshot is deleted.
+	/// To delete it in the background, call <c>QdrantGrpcClient.Snapshots.DeleteFullAsync</c> with <c>Wait</c> set to <c>false</c>.
 	/// </summary>
 	/// <param name="snapshotName">The name of the snapshot</param>
 	/// <param name="cancellationToken">
