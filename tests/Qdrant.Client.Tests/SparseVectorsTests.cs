@@ -35,6 +35,22 @@ public class SparseVectorTests : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task Query_with_max_sparse_dims()
+	{
+		await CreateAndSeedSparseCollection("collection_1");
+
+		var points = await _client.QueryAsync(
+			"collection_1",
+			query: new (float, uint)[] { (10.4f, 0u), (11.4f, 1u) },
+			usingVector: "sparse-name",
+			searchParams: new SearchParams { MaxSparseDims = 1 },
+			limit: 1);
+
+		points.Should().HaveCount(1);
+		points.Single().Id.Should().Be((PointId)9ul);
+	}
+
+	[Fact]
 	public async Task QueryGroups()
 	{
 		await CreateAndSeedSparseCollection("collection_1");

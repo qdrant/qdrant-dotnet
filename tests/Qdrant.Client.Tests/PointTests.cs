@@ -606,6 +606,53 @@ public class PointTests : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task QueryWithPrefetchScores_parameter()
+	{
+		await CreateAndSeedCollection("collection_1");
+
+		var points = await _client.QueryAsync(
+			"collection_1",
+			withPrefetchScores: true,
+			query: new Dbsf(),
+			prefetch: new List<PrefetchQuery>
+			{
+				new() { Query = new float[] { 10.5f, 11.5f }, Limit = 1 },
+				new() { Query = new float[] { 3.5f, 4.5f } }
+			});
+
+		points.Should().HaveCount(2);
+		points.Should().OnlyContain(p => p.Prefetch.Count == 2);
+		// The first prefetch returns only its best point, so the other point has no result in it.
+		var best = points.Single(p => p.Id.Num == 9);
+		best.Prefetch[0].KindCase.Should().Be(PrefetchResult.KindOneofCase.Score);
+		var other = points.Single(p => p.Id.Num == 8);
+		other.Prefetch[0].KindCase.Should().Be(PrefetchResult.KindOneofCase.None);
+		other.Prefetch[1].KindCase.Should().Be(PrefetchResult.KindOneofCase.Score);
+	}
+
+	[Fact]
+	public async Task QueryBatch_with_on_error_parameter()
+	{
+		await CreateAndSeedCollection("collection_1");
+
+		var queries = new List<QueryPoints>
+		{
+			new() { Query = new float[] { 10.5f, 11.5f } },
+			new() { Query = new RecommendInput { Positive = { 424242ul } } }
+		};
+
+		await Assert.ThrowsAsync<RpcException>(() => _client.QueryBatchAsync("collection_1", queries));
+
+		var results = await _client.QueryBatchAsync("collection_1", queries, BatchErrorMode.FailQuery);
+
+		results.Should().HaveCount(2);
+		results[0].Error.Should().BeNull();
+		results[0].Result.Should().HaveCount(2);
+		results[1].Error.Code.Should().Be(QueryBatchErrorCode.PointNotFound);
+		results[1].Error.PointId.Num.Should().Be(424242ul);
+	}
+
+	[Fact]
 	public async Task QueryWithSampling()
 	{
 		await CreateAndSeedCollection("collection_1");

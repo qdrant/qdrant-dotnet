@@ -206,7 +206,7 @@ public class QdrantClient : IQdrantClient, IDisposable
 		=> CreateCollectionAsync(
 			collectionName, new VectorsConfig { Params = vectorsConfig }, shardNumber, replicationFactor,
 			writeConsistencyFactor, onDiskPayload, hnswConfig, optimizersConfig, walConfig, quantizationConfig,
-			shardingMethod, sparseVectorsConfig, strictModeConfig, null, timeout, cancellationToken);
+			shardingMethod, sparseVectorsConfig, strictModeConfig, null, null, timeout, cancellationToken);
 
 	/// <summary>
 	/// Creates a new collection with the given parameters.
@@ -268,7 +268,74 @@ public class QdrantClient : IQdrantClient, IDisposable
 		=> CreateCollectionAsync(
 			collectionName, new VectorsConfig { Params = vectorsConfig }, shardNumber, replicationFactor,
 			writeConsistencyFactor, onDiskPayload, hnswConfig, optimizersConfig, walConfig, quantizationConfig,
-			shardingMethod, sparseVectorsConfig, strictModeConfig, metadata, timeout, cancellationToken);
+			shardingMethod, sparseVectorsConfig, strictModeConfig, metadata, null, timeout, cancellationToken);
+
+	/// <summary>
+	/// Creates a new collection with the given parameters.
+	/// </summary>
+	/// <param name="collectionName">The name of the collection to be created.</param>
+	/// <param name="vectorsConfig">
+	/// Configuration of the vector storage. Vector params contains size and distance for the vector storage.
+	/// This overload creates a single anonymous vector storage.
+	/// </param>
+	/// <param name="rescoringStrategy">
+	/// How a search that rescores quantized results splits the rescoring across segments.
+	/// <see cref="RescoringStrategy.RescoringAuto"/> uses the strategy recommended by the Qdrant version.
+	/// </param>
+	/// <param name="metadata">Arbitrary metadata for the collection, if <c>null</c> - no metadata is set.</param>
+	/// <param name="shardNumber">Number of shards in collection. Default is 1, minimum is 1.</param>
+	/// <param name="replicationFactor">
+	/// Replication factor for collection. Default is 1, minimum is 1.
+	/// Defines how many copies of each shard will be created. Has an effect only in distributed mode.
+	/// </param>
+	/// <param name="writeConsistencyFactor">
+	/// Write consistency factor for collection. Default is 1, minimum is 1.
+	/// Defines how many replicas should apply the operation for us to consider it successful.
+	/// Increasing this number will make the collection more resilient to inconsistencies, but will also make it fail if
+	/// not enough replicas are available. Does not have any performance impact. Has an effect only in distributed mode.
+	/// </param>
+	/// <param name="onDiskPayload">
+	/// If true - point`s payload will not be stored in memory. It will be read from the disk every time it is
+	/// requested. This setting saves RAM by (slightly) increasing the response time.
+	/// Note: those payload values that are involved in filtering and are indexed - remain in RAM.
+	/// </param>
+	/// <param name="hnswConfig">Params for HNSW index.</param>
+	/// <param name="optimizersConfig">Params for optimizer.</param>
+	/// <param name="walConfig">Params for Write-Ahead-Log.</param>
+	/// <param name="quantizationConfig">
+	/// Params for quantization, if <c>null</c> - quantization will be disabled.
+	/// </param>
+	/// <param name="shardingMethod">Sharding method.</param>
+	/// <param name="sparseVectorsConfig">Configuration for sparse vectors.</param>
+	/// <param name="strictModeConfig">Configuration for strict mode.</param>
+	/// <param name="timeout">
+	/// Wait for operation commit timeout. If timeout is reached, the request will return with a service error.
+	/// </param>
+	/// <param name="cancellationToken">
+	/// The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
+	/// </param>
+	public Task CreateCollectionAsync(
+		string collectionName,
+		VectorParams vectorsConfig,
+		RescoringStrategy rescoringStrategy,
+		Dictionary<string, Value>? metadata = null,
+		uint shardNumber = 1,
+		uint replicationFactor = 1,
+		uint writeConsistencyFactor = 1,
+		bool onDiskPayload = false,
+		HnswConfigDiff? hnswConfig = null,
+		OptimizersConfigDiff? optimizersConfig = null,
+		WalConfigDiff? walConfig = null,
+		QuantizationConfig? quantizationConfig = null,
+		ShardingMethod? shardingMethod = null,
+		SparseVectorConfig? sparseVectorsConfig = null,
+		StrictModeConfig? strictModeConfig = null,
+		TimeSpan? timeout = null,
+		CancellationToken cancellationToken = default)
+		=> CreateCollectionAsync(
+			collectionName, new VectorsConfig { Params = vectorsConfig }, shardNumber, replicationFactor,
+			writeConsistencyFactor, onDiskPayload, hnswConfig, optimizersConfig, walConfig, quantizationConfig,
+			shardingMethod, sparseVectorsConfig, strictModeConfig, metadata, rescoringStrategy, timeout, cancellationToken);
 
 	/// <summary>
 	/// Creates a new collection with the given parameters.
@@ -332,7 +399,7 @@ public class QdrantClient : IQdrantClient, IDisposable
 		=> CreateCollectionAsync(
 			collectionName, vectorsConfig == null ? null : new VectorsConfig { ParamsMap = vectorsConfig }, shardNumber, replicationFactor,
 			writeConsistencyFactor, onDiskPayload, hnswConfig, optimizersConfig, walConfig, quantizationConfig,
-			shardingMethod, sparseVectorsConfig, strictModeConfig, null, timeout, cancellationToken);
+			shardingMethod, sparseVectorsConfig, strictModeConfig, null, null, timeout, cancellationToken);
 
 	/// <summary>
 	/// Creates a new collection with the given parameters.
@@ -394,7 +461,74 @@ public class QdrantClient : IQdrantClient, IDisposable
 		=> CreateCollectionAsync(
 			collectionName, vectorsConfig == null ? null : new VectorsConfig { ParamsMap = vectorsConfig }, shardNumber, replicationFactor,
 			writeConsistencyFactor, onDiskPayload, hnswConfig, optimizersConfig, walConfig, quantizationConfig,
-			shardingMethod, sparseVectorsConfig, strictModeConfig, metadata, timeout, cancellationToken);
+			shardingMethod, sparseVectorsConfig, strictModeConfig, metadata, null, timeout, cancellationToken);
+
+	/// <summary>
+	/// Creates a new collection with the given parameters.
+	/// </summary>
+	/// <param name="collectionName">The name of the collection to be created.</param>
+	/// <param name="vectorsConfig">
+	/// Configuration of the vector storage. Vector params contains size and distance for the vector storage.
+	/// This overload creates a vector storage for each key in the provided map.
+	/// </param>
+	/// <param name="rescoringStrategy">
+	/// How a search that rescores quantized results splits the rescoring across segments.
+	/// <see cref="RescoringStrategy.RescoringAuto"/> uses the strategy recommended by the Qdrant version.
+	/// </param>
+	/// <param name="metadata">Arbitrary metadata for the collection, if <c>null</c> - no metadata is set.</param>
+	/// <param name="shardNumber">Number of shards in collection. Default is 1, minimum is 1.</param>
+	/// <param name="replicationFactor">
+	/// Replication factor for collection. Default is 1, minimum is 1.
+	/// Defines how many copies of each shard will be created. Has an effect only in distributed mode.
+	/// </param>
+	/// <param name="writeConsistencyFactor">
+	/// Write consistency factor for collection. Default is 1, minimum is 1.
+	/// Defines how many replicas should apply the operation for us to consider it successful.
+	/// Increasing this number will make the collection more resilient to inconsistencies, but will also make it fail if
+	/// not enough replicas are available. Does not have any performance impact. Has an effect only in distributed mode.
+	/// </param>
+	/// <param name="onDiskPayload">
+	/// If true - point`s payload will not be stored in memory. It will be read from the disk every time it is
+	/// requested. This setting saves RAM by (slightly) increasing the response time.
+	/// Note: those payload values that are involved in filtering and are indexed - remain in RAM.
+	/// </param>
+	/// <param name="hnswConfig">Params for HNSW index.</param>
+	/// <param name="optimizersConfig">Params for optimizer.</param>
+	/// <param name="walConfig">Params for Write-Ahead-Log.</param>
+	/// <param name="quantizationConfig">
+	/// Params for quantization, if <c>null</c> - quantization will be disabled.
+	/// </param>
+	/// <param name="shardingMethod">Sharding method.</param>
+	/// <param name="sparseVectorsConfig">Configuration for sparse vectors.</param>
+	/// <param name="strictModeConfig">Configuration for strict mode.</param>
+	/// <param name="timeout">
+	/// Wait for operation commit timeout. If timeout is reached, the request will return with a service error.
+	/// </param>
+	/// <param name="cancellationToken">
+	/// The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
+	/// </param>
+	public Task CreateCollectionAsync(
+		string collectionName,
+		VectorParamsMap? vectorsConfig,
+		RescoringStrategy rescoringStrategy,
+		Dictionary<string, Value>? metadata = null,
+		uint shardNumber = 1,
+		uint replicationFactor = 1,
+		uint writeConsistencyFactor = 1,
+		bool onDiskPayload = false,
+		HnswConfigDiff? hnswConfig = null,
+		OptimizersConfigDiff? optimizersConfig = null,
+		WalConfigDiff? walConfig = null,
+		QuantizationConfig? quantizationConfig = null,
+		ShardingMethod? shardingMethod = null,
+		SparseVectorConfig? sparseVectorsConfig = null,
+		StrictModeConfig? strictModeConfig = null,
+		TimeSpan? timeout = null,
+		CancellationToken cancellationToken = default)
+		=> CreateCollectionAsync(
+			collectionName, vectorsConfig == null ? null : new VectorsConfig { ParamsMap = vectorsConfig }, shardNumber, replicationFactor,
+			writeConsistencyFactor, onDiskPayload, hnswConfig, optimizersConfig, walConfig, quantizationConfig,
+			shardingMethod, sparseVectorsConfig, strictModeConfig, metadata, rescoringStrategy, timeout, cancellationToken);
 
 	private Task CreateCollectionAsync(
 		string collectionName,
@@ -411,6 +545,7 @@ public class QdrantClient : IQdrantClient, IDisposable
 		SparseVectorConfig? sparseVectorsConfig = null,
 		StrictModeConfig? strictModeConfig = null,
 		Dictionary<string, Value>? metadata = null,
+		RescoringStrategy? rescoringStrategy = null,
 		TimeSpan? timeout = null,
 		CancellationToken cancellationToken = default)
 	{
@@ -438,6 +573,9 @@ public class QdrantClient : IQdrantClient, IDisposable
 
 		if (metadata is not null)
 			request.Metadata.Add(metadata);
+
+		if (rescoringStrategy is not null)
+			request.RescoringStrategy = rescoringStrategy.Value;
 
 		return CreateCollectionAsync(request, cancellationToken);
 	}
@@ -531,7 +669,7 @@ public class QdrantClient : IQdrantClient, IDisposable
 		=> RecreateCollectionAsync(
 			collectionName, new VectorsConfig { Params = vectorsConfig }, shardNumber, replicationFactor,
 			writeConsistencyFactor, onDiskPayload, hnswConfig, optimizersConfig, walConfig, quantizationConfig,
-			shardingMethod, sparseVectorsConfig, strictModeConfig, null, timeout, cancellationToken);
+			shardingMethod, sparseVectorsConfig, strictModeConfig, null, null, timeout, cancellationToken);
 
 	/// <summary>
 	/// Deletes a collection if one exists, and creates a new collection with the given parameters.
@@ -593,7 +731,74 @@ public class QdrantClient : IQdrantClient, IDisposable
 		=> RecreateCollectionAsync(
 			collectionName, new VectorsConfig { Params = vectorsConfig }, shardNumber, replicationFactor,
 			writeConsistencyFactor, onDiskPayload, hnswConfig, optimizersConfig, walConfig, quantizationConfig,
-			shardingMethod, sparseVectorsConfig, strictModeConfig, metadata, timeout, cancellationToken);
+			shardingMethod, sparseVectorsConfig, strictModeConfig, metadata, null, timeout, cancellationToken);
+
+	/// <summary>
+	/// Deletes a collection if one exists, and creates a new collection with the given parameters.
+	/// </summary>
+	/// <param name="collectionName">The name of the collection to be created.</param>
+	/// <param name="vectorsConfig">
+	/// Configuration of the vector storage. Vector params contains size and distance for the vector storage.
+	/// This overload creates a single anonymous vector storage.
+	/// </param>
+	/// <param name="rescoringStrategy">
+	/// How a search that rescores quantized results splits the rescoring across segments.
+	/// <see cref="RescoringStrategy.RescoringAuto"/> uses the strategy recommended by the Qdrant version.
+	/// </param>
+	/// <param name="metadata">Arbitrary metadata for the collection, if <c>null</c> - no metadata is set.</param>
+	/// <param name="shardNumber">Number of shards in collection. Default is 1, minimum is 1.</param>
+	/// <param name="replicationFactor">
+	/// Replication factor for collection. Default is 1, minimum is 1.
+	/// Defines how many copies of each shard will be created. Has an effect only in distributed mode.
+	/// </param>
+	/// <param name="writeConsistencyFactor">
+	/// Write consistency factor for collection. Default is 1, minimum is 1.
+	/// Defines how many replicas should apply the operation for us to consider it successful.
+	/// Increasing this number will make the collection more resilient to inconsistencies, but will also make it fail if
+	/// not enough replicas are available. Does not have any performance impact. Has an effect only in distributed mode.
+	/// </param>
+	/// <param name="onDiskPayload">
+	/// If true - point`s payload will not be stored in memory. It will be read from the disk every time it is
+	/// requested. This setting saves RAM by (slightly) increasing the response time.
+	/// Note: those payload values that are involved in filtering and are indexed - remain in RAM.
+	/// </param>
+	/// <param name="hnswConfig">Params for HNSW index.</param>
+	/// <param name="optimizersConfig">Params for optimizer.</param>
+	/// <param name="walConfig">Params for Write-Ahead-Log.</param>
+	/// <param name="quantizationConfig">
+	/// Params for quantization, if <c>null</c> - quantization will be disabled.
+	/// </param>
+	/// <param name="shardingMethod">Sharding method.</param>
+	/// <param name="sparseVectorsConfig">Configuration for sparse vectors.</param>
+	/// <param name="strictModeConfig">Configuration for strict mode.</param>
+	/// <param name="timeout">
+	/// Wait for operation commit timeout. If timeout is reached, the request will return with a service error.
+	/// </param>
+	/// <param name="cancellationToken">
+	/// The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
+	/// </param>
+	public Task RecreateCollectionAsync(
+		string collectionName,
+		VectorParams vectorsConfig,
+		RescoringStrategy rescoringStrategy,
+		Dictionary<string, Value>? metadata = null,
+		uint shardNumber = 1,
+		uint replicationFactor = 1,
+		uint writeConsistencyFactor = 1,
+		bool onDiskPayload = false,
+		HnswConfigDiff? hnswConfig = null,
+		OptimizersConfigDiff? optimizersConfig = null,
+		WalConfigDiff? walConfig = null,
+		QuantizationConfig? quantizationConfig = null,
+		ShardingMethod? shardingMethod = null,
+		SparseVectorConfig? sparseVectorsConfig = null,
+		StrictModeConfig? strictModeConfig = null,
+		TimeSpan? timeout = null,
+		CancellationToken cancellationToken = default)
+		=> RecreateCollectionAsync(
+			collectionName, new VectorsConfig { Params = vectorsConfig }, shardNumber, replicationFactor,
+			writeConsistencyFactor, onDiskPayload, hnswConfig, optimizersConfig, walConfig, quantizationConfig,
+			shardingMethod, sparseVectorsConfig, strictModeConfig, metadata, rescoringStrategy, timeout, cancellationToken);
 
 	/// <summary>
 	/// Deletes a collection if one exists, and creates a new collection with the given parameters.
@@ -657,7 +862,7 @@ public class QdrantClient : IQdrantClient, IDisposable
 		=> RecreateCollectionAsync(
 			collectionName, vectorsConfig == null ? null : new VectorsConfig { ParamsMap = vectorsConfig }, shardNumber, replicationFactor,
 			writeConsistencyFactor, onDiskPayload, hnswConfig, optimizersConfig, walConfig, quantizationConfig,
-			shardingMethod, sparseVectorsConfig, strictModeConfig, null, timeout, cancellationToken);
+			shardingMethod, sparseVectorsConfig, strictModeConfig, null, null, timeout, cancellationToken);
 
 	/// <summary>
 	/// Deletes a collection if one exists, and creates a new collection with the given parameters.
@@ -719,7 +924,74 @@ public class QdrantClient : IQdrantClient, IDisposable
 		=> RecreateCollectionAsync(
 			collectionName, vectorsConfig == null ? null : new VectorsConfig { ParamsMap = vectorsConfig }, shardNumber, replicationFactor,
 			writeConsistencyFactor, onDiskPayload, hnswConfig, optimizersConfig, walConfig, quantizationConfig,
-			shardingMethod, sparseVectorsConfig, strictModeConfig, metadata, timeout, cancellationToken);
+			shardingMethod, sparseVectorsConfig, strictModeConfig, metadata, null, timeout, cancellationToken);
+
+	/// <summary>
+	/// Deletes a collection if one exists, and creates a new collection with the given parameters.
+	/// </summary>
+	/// <param name="collectionName">The name of the collection to be created.</param>
+	/// <param name="vectorsConfig">
+	/// Configuration of the vector storage. Vector params contains size and distance for the vector storage.
+	/// This overload creates a vector storage for each key in the provided map.
+	/// </param>
+	/// <param name="rescoringStrategy">
+	/// How a search that rescores quantized results splits the rescoring across segments.
+	/// <see cref="RescoringStrategy.RescoringAuto"/> uses the strategy recommended by the Qdrant version.
+	/// </param>
+	/// <param name="metadata">Arbitrary metadata for the collection, if <c>null</c> - no metadata is set.</param>
+	/// <param name="shardNumber">Number of shards in collection. Default is 1, minimum is 1.</param>
+	/// <param name="replicationFactor">
+	/// Replication factor for collection. Default is 1, minimum is 1.
+	/// Defines how many copies of each shard will be created. Has an effect only in distributed mode.
+	/// </param>
+	/// <param name="writeConsistencyFactor">
+	/// Write consistency factor for collection. Default is 1, minimum is 1.
+	/// Defines how many replicas should apply the operation for us to consider it successful.
+	/// Increasing this number will make the collection more resilient to inconsistencies, but will also make it fail if
+	/// not enough replicas are available. Does not have any performance impact. Has an effect only in distributed mode.
+	/// </param>
+	/// <param name="onDiskPayload">
+	/// If true - point`s payload will not be stored in memory. It will be read from the disk every time it is
+	/// requested. This setting saves RAM by (slightly) increasing the response time.
+	/// Note: those payload values that are involved in filtering and are indexed - remain in RAM.
+	/// </param>
+	/// <param name="hnswConfig">Params for HNSW index.</param>
+	/// <param name="optimizersConfig">Params for optimizer.</param>
+	/// <param name="walConfig">Params for Write-Ahead-Log.</param>
+	/// <param name="quantizationConfig">
+	/// Params for quantization, if <c>null</c> - quantization will be disabled.
+	/// </param>
+	/// <param name="shardingMethod">Sharding method.</param>
+	/// <param name="sparseVectorsConfig">Configuration for sparse vectors.</param>
+	/// <param name="strictModeConfig">Configuration for strict mode.</param>
+	/// <param name="timeout">
+	/// Wait for operation commit timeout. If timeout is reached, the request will return with a service error.
+	/// </param>
+	/// <param name="cancellationToken">
+	/// The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
+	/// </param>
+	public Task RecreateCollectionAsync(
+		string collectionName,
+		VectorParamsMap? vectorsConfig,
+		RescoringStrategy rescoringStrategy,
+		Dictionary<string, Value>? metadata = null,
+		uint shardNumber = 1,
+		uint replicationFactor = 1,
+		uint writeConsistencyFactor = 1,
+		bool onDiskPayload = false,
+		HnswConfigDiff? hnswConfig = null,
+		OptimizersConfigDiff? optimizersConfig = null,
+		WalConfigDiff? walConfig = null,
+		QuantizationConfig? quantizationConfig = null,
+		ShardingMethod? shardingMethod = null,
+		SparseVectorConfig? sparseVectorsConfig = null,
+		StrictModeConfig? strictModeConfig = null,
+		TimeSpan? timeout = null,
+		CancellationToken cancellationToken = default)
+		=> RecreateCollectionAsync(
+			collectionName, vectorsConfig == null ? null : new VectorsConfig { ParamsMap = vectorsConfig }, shardNumber, replicationFactor,
+			writeConsistencyFactor, onDiskPayload, hnswConfig, optimizersConfig, walConfig, quantizationConfig,
+			shardingMethod, sparseVectorsConfig, strictModeConfig, metadata, rescoringStrategy, timeout, cancellationToken);
 
 	private async Task RecreateCollectionAsync(
 		string collectionName,
@@ -736,6 +1008,7 @@ public class QdrantClient : IQdrantClient, IDisposable
 		SparseVectorConfig? sparseVectorsConfig = null,
 		StrictModeConfig? strictModeConfig = null,
 		Dictionary<string, Value>? metadata = null,
+		RescoringStrategy? rescoringStrategy = null,
 		TimeSpan? timeout = null,
 		CancellationToken cancellationToken = default)
 	{
@@ -746,7 +1019,7 @@ public class QdrantClient : IQdrantClient, IDisposable
 		await CreateCollectionAsync(
 				collectionName, vectorsConfig, shardNumber, replicationFactor,
 				writeConsistencyFactor, onDiskPayload, hnswConfig, optimizersConfig, walConfig, quantizationConfig,
-				shardingMethod, sparseVectorsConfig, strictModeConfig, metadata, timeout, cancellationToken)
+				shardingMethod, sparseVectorsConfig, strictModeConfig, metadata, rescoringStrategy, timeout, cancellationToken)
 			.ConfigureAwait(false);
 	}
 
@@ -944,7 +1217,7 @@ public class QdrantClient : IQdrantClient, IDisposable
 		TimeSpan? timeout = null,
 		CancellationToken cancellationToken = default)
 		=> UpdateCollectionCoreAsync(collectionName, new VectorsConfigDiff { Params = vectorsConfig }, optimizersConfig,
-			collectionParams, hnswConfig, quantizationConfig, sparseVectorsConfig, strictModeConfig, null, timeout, cancellationToken);
+			collectionParams, hnswConfig, quantizationConfig, sparseVectorsConfig, strictModeConfig, null, null, timeout, cancellationToken);
 
 	/// <summary>
 	/// Update parameters of the collection.
@@ -982,7 +1255,50 @@ public class QdrantClient : IQdrantClient, IDisposable
 		TimeSpan? timeout = null,
 		CancellationToken cancellationToken = default)
 		=> UpdateCollectionCoreAsync(collectionName, new VectorsConfigDiff { Params = vectorsConfig }, optimizersConfig,
-			collectionParams, hnswConfig, quantizationConfig, sparseVectorsConfig, strictModeConfig, metadata, timeout, cancellationToken);
+			collectionParams, hnswConfig, quantizationConfig, sparseVectorsConfig, strictModeConfig, metadata, null, timeout, cancellationToken);
+
+	/// <summary>
+	/// Update parameters of the collection.
+	/// </summary>
+	/// <param name="collectionName">The name of the collection.</param>
+	/// <param name="vectorsConfig">
+	/// Configuration of the vector storage. Vector params contains size and distance for the vector storage.
+	/// This overload creates a single anonymous vector storage.
+	/// </param>
+	/// <param name="rescoringStrategy">
+	/// How a search that rescores quantized results splits the rescoring across segments.
+	/// <see cref="RescoringStrategy.RescoringAuto"/> uses the strategy recommended by the Qdrant version.
+	/// </param>
+	/// <param name="metadata">Arbitrary metadata for the collection, if <c>null</c> - no metadata is set.</param>
+	/// <param name="optimizersConfig">Params for optimizer.</param>
+	/// <param name="collectionParams">The collection parameters.</param>
+	/// <param name="hnswConfig">Params for HNSW index.</param>
+	/// <param name="quantizationConfig">
+	/// Params for quantization, if <c>null</c> - quantization will be disabled.
+	/// </param>
+	/// <param name="sparseVectorsConfig">Configuration for sparse vectors.</param>
+	/// <param name="strictModeConfig">Configuration for strict mode.</param>
+	/// <param name="timeout">
+	/// Wait for operation commit timeout. If timeout is reached, the request will return with a service error.
+	/// </param>
+	/// <param name="cancellationToken">
+	/// The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
+	/// </param>
+	public Task UpdateCollectionAsync(
+		string collectionName,
+		VectorParamsDiff vectorsConfig,
+		RescoringStrategy rescoringStrategy,
+		Dictionary<string, Value>? metadata = null,
+		OptimizersConfigDiff? optimizersConfig = null,
+		CollectionParamsDiff? collectionParams = null,
+		HnswConfigDiff? hnswConfig = null,
+		QuantizationConfigDiff? quantizationConfig = null,
+		SparseVectorConfig? sparseVectorsConfig = null,
+		StrictModeConfig? strictModeConfig = null,
+		TimeSpan? timeout = null,
+		CancellationToken cancellationToken = default)
+		=> UpdateCollectionCoreAsync(collectionName, new VectorsConfigDiff { Params = vectorsConfig }, optimizersConfig,
+			collectionParams, hnswConfig, quantizationConfig, sparseVectorsConfig, strictModeConfig, metadata, rescoringStrategy, timeout, cancellationToken);
 
 	/// <summary>
 	/// Update parameters of the collection.
@@ -1018,7 +1334,7 @@ public class QdrantClient : IQdrantClient, IDisposable
 		TimeSpan? timeout = null,
 		CancellationToken cancellationToken = default)
 		=> UpdateCollectionCoreAsync(collectionName, new VectorsConfigDiff { ParamsMap = vectorsConfig },
-			optimizersConfig, collectionParams, hnswConfig, quantizationConfig, sparseVectorsConfig, strictModeConfig, null, timeout, cancellationToken);
+			optimizersConfig, collectionParams, hnswConfig, quantizationConfig, sparseVectorsConfig, strictModeConfig, null, null, timeout, cancellationToken);
 
 	/// <summary>
 	/// Update parameters of the collection.
@@ -1056,7 +1372,50 @@ public class QdrantClient : IQdrantClient, IDisposable
 		TimeSpan? timeout = null,
 		CancellationToken cancellationToken = default)
 		=> UpdateCollectionCoreAsync(collectionName, new VectorsConfigDiff { ParamsMap = vectorsConfig },
-			optimizersConfig, collectionParams, hnswConfig, quantizationConfig, sparseVectorsConfig, strictModeConfig, metadata, timeout, cancellationToken);
+			optimizersConfig, collectionParams, hnswConfig, quantizationConfig, sparseVectorsConfig, strictModeConfig, metadata, null, timeout, cancellationToken);
+
+	/// <summary>
+	/// Update parameters of the collection.
+	/// </summary>
+	/// <param name="collectionName">The name of the collection.</param>
+	/// <param name="vectorsConfig">
+	/// Configuration of the vector storage. Vector params contains size and distance for the vector storage.
+	/// This overload creates a vector storage for each key in the provided map.
+	/// </param>
+	/// <param name="rescoringStrategy">
+	/// How a search that rescores quantized results splits the rescoring across segments.
+	/// <see cref="RescoringStrategy.RescoringAuto"/> uses the strategy recommended by the Qdrant version.
+	/// </param>
+	/// <param name="metadata">Arbitrary metadata for the collection, if <c>null</c> - no metadata is set.</param>
+	/// <param name="optimizersConfig">Params for optimizer.</param>
+	/// <param name="collectionParams">The collection parameters.</param>
+	/// <param name="hnswConfig">Params for HNSW index.</param>
+	/// <param name="quantizationConfig">
+	/// Params for quantization, if <c>null</c> - quantization will be disabled.
+	/// </param>
+	/// <param name="sparseVectorsConfig">Configuration for sparse vectors.</param>
+	/// <param name="strictModeConfig">Configuration for strict mode.</param>
+	/// <param name="timeout">
+	/// Wait for operation commit timeout. If timeout is reached, the request will return with a service error.
+	/// </param>
+	/// <param name="cancellationToken">
+	/// The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
+	/// </param>
+	public Task UpdateCollectionAsync(
+		string collectionName,
+		VectorParamsDiffMap vectorsConfig,
+		RescoringStrategy rescoringStrategy,
+		Dictionary<string, Value>? metadata = null,
+		OptimizersConfigDiff? optimizersConfig = null,
+		CollectionParamsDiff? collectionParams = null,
+		HnswConfigDiff? hnswConfig = null,
+		QuantizationConfigDiff? quantizationConfig = null,
+		SparseVectorConfig? sparseVectorsConfig = null,
+		StrictModeConfig? strictModeConfig = null,
+		TimeSpan? timeout = null,
+		CancellationToken cancellationToken = default)
+		=> UpdateCollectionCoreAsync(collectionName, new VectorsConfigDiff { ParamsMap = vectorsConfig },
+			optimizersConfig, collectionParams, hnswConfig, quantizationConfig, sparseVectorsConfig, strictModeConfig, metadata, rescoringStrategy, timeout, cancellationToken);
 
 	/// <summary>
 	/// Update parameters of the collection.
@@ -1087,7 +1446,7 @@ public class QdrantClient : IQdrantClient, IDisposable
 		TimeSpan? timeout = null,
 		CancellationToken cancellationToken = default)
 		=> UpdateCollectionCoreAsync(collectionName, vectorsConfig: null, optimizersConfig, collectionParams,
-			hnswConfig, quantizationConfig, sparseVectorsConfig, strictModeConfig, null, timeout, cancellationToken);
+			hnswConfig, quantizationConfig, sparseVectorsConfig, strictModeConfig, null, null, timeout, cancellationToken);
 
 	/// <summary>
 	/// Update parameters of the collection.
@@ -1120,7 +1479,45 @@ public class QdrantClient : IQdrantClient, IDisposable
 		TimeSpan? timeout = null,
 		CancellationToken cancellationToken = default)
 		=> UpdateCollectionCoreAsync(collectionName, vectorsConfig: null, optimizersConfig, collectionParams,
-			hnswConfig, quantizationConfig, sparseVectorsConfig, strictModeConfig, metadata, timeout, cancellationToken);
+			hnswConfig, quantizationConfig, sparseVectorsConfig, strictModeConfig, metadata, null, timeout, cancellationToken);
+
+	/// <summary>
+	/// Update parameters of the collection.
+	/// </summary>
+	/// <param name="collectionName">The name of the collection.</param>
+	/// <param name="rescoringStrategy">
+	/// How a search that rescores quantized results splits the rescoring across segments.
+	/// <see cref="RescoringStrategy.RescoringAuto"/> uses the strategy recommended by the Qdrant version.
+	/// </param>
+	/// <param name="metadata">Arbitrary metadata for the collection, if <c>null</c> - no metadata is set.</param>
+	/// <param name="optimizersConfig">Params for optimizer.</param>
+	/// <param name="collectionParams">The collection parameters.</param>
+	/// <param name="hnswConfig">Params for HNSW index.</param>
+	/// <param name="quantizationConfig">
+	/// Params for quantization, if <c>null</c> - quantization will be disabled.
+	/// </param>
+	/// <param name="sparseVectorsConfig">Configuration for sparse vectors.</param>
+	/// <param name="strictModeConfig">Configuration for strict mode.</param>
+	/// <param name="timeout">
+	/// Wait for operation commit timeout. If timeout is reached, the request will return with a service error.
+	/// </param>
+	/// <param name="cancellationToken">
+	/// The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
+	/// </param>
+	public Task UpdateCollectionAsync(
+		string collectionName,
+		RescoringStrategy rescoringStrategy,
+		Dictionary<string, Value>? metadata = null,
+		OptimizersConfigDiff? optimizersConfig = null,
+		CollectionParamsDiff? collectionParams = null,
+		HnswConfigDiff? hnswConfig = null,
+		QuantizationConfigDiff? quantizationConfig = null,
+		SparseVectorConfig? sparseVectorsConfig = null,
+		StrictModeConfig? strictModeConfig = null,
+		TimeSpan? timeout = null,
+		CancellationToken cancellationToken = default)
+		=> UpdateCollectionCoreAsync(collectionName, vectorsConfig: null, optimizersConfig, collectionParams,
+			hnswConfig, quantizationConfig, sparseVectorsConfig, strictModeConfig, metadata, rescoringStrategy, timeout, cancellationToken);
 
 	private async Task UpdateCollectionCoreAsync(
 		string collectionName,
@@ -1132,6 +1529,7 @@ public class QdrantClient : IQdrantClient, IDisposable
 		SparseVectorConfig? sparseVectorsConfig = null,
 		StrictModeConfig? strictModeConfig = null,
 		Dictionary<string, Value>? metadata = null,
+		RescoringStrategy? rescoringStrategy = null,
 		TimeSpan? timeout = null,
 		CancellationToken cancellationToken = default)
 	{
@@ -1152,6 +1550,9 @@ public class QdrantClient : IQdrantClient, IDisposable
 
 		if (metadata is not null)
 			request.Metadata.Add(metadata);
+
+		if (rescoringStrategy is not null)
+			request.RescoringStrategy = rescoringStrategy.Value;
 
 		await UpdateCollectionAsync(request, cancellationToken).ConfigureAwait(false);
 	}
@@ -4604,20 +5005,38 @@ public class QdrantClient : IQdrantClient, IDisposable
 
 	/// <summary>
 	/// Create snapshot for a given collection. Waits until the snapshot is created.
-	/// To create it in the background, call <c>QdrantGrpcClient.Snapshots.CreateAsync</c> with <c>Wait</c> set to <c>false</c>.
+	/// To create it in the background, use the overload with a <c>wait</c> parameter.
 	/// </summary>
 	/// <param name="collectionName">The name of the collection</param>
 	/// <param name="cancellationToken">
 	/// The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
 	/// </param>
 	public async Task<SnapshotDescription> CreateSnapshotAsync(string collectionName, CancellationToken cancellationToken = default)
+		=> (await CreateSnapshotAsync(new CreateSnapshotRequest { CollectionName = collectionName }, cancellationToken)
+			.ConfigureAwait(false))!;
+
+	/// <summary>
+	/// Create snapshot for a given collection.
+	/// </summary>
+	/// <param name="collectionName">The name of the collection</param>
+	/// <param name="wait">
+	/// If <c>true</c>, wait until the snapshot is created and return its description.
+	/// If <c>false</c>, create the snapshot in the background and return <c>null</c>.
+	/// </param>
+	/// <param name="cancellationToken">
+	/// The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
+	/// </param>
+	public Task<SnapshotDescription?> CreateSnapshotAsync(string collectionName, bool wait, CancellationToken cancellationToken = default)
+		=> CreateSnapshotAsync(new CreateSnapshotRequest { CollectionName = collectionName, Wait = wait }, cancellationToken);
+
+	private async Task<SnapshotDescription?> CreateSnapshotAsync(CreateSnapshotRequest request, CancellationToken cancellationToken)
 	{
-		_logger.CreateSnapshot(collectionName);
+		_logger.CreateSnapshot(request.CollectionName);
 
 		try
 		{
 			var response = await _snapshotsClient.CreateAsync(
-					new CreateSnapshotRequest { CollectionName = collectionName },
+					request,
 					deadline: _grpcTimeout == default ? null : DateTime.UtcNow.Add(_grpcTimeout),
 					cancellationToken: cancellationToken)
 				.ConfigureAwait(false);
@@ -4655,7 +5074,7 @@ public class QdrantClient : IQdrantClient, IDisposable
 	/// <param name="timeout">If set, overrides global timeout setting for this request.</param>
 	/// <param name="cancellationToken">The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
 	/// </param>
-	public async Task<IReadOnlyList<ScoredPoint>> QueryAsync(
+	public Task<IReadOnlyList<ScoredPoint>> QueryAsync(
 		string collectionName,
 		Query? query = null,
 		IReadOnlyList<PrefetchQuery>? prefetch = null,
@@ -4672,6 +5091,81 @@ public class QdrantClient : IQdrantClient, IDisposable
 		LookupLocation? lookupFrom = null,
 		TimeSpan? timeout = null,
 		CancellationToken cancellationToken = default)
+		=> QueryAsync(
+			CreateQueryPoints(collectionName, query, prefetch, usingVector, filter, scoreThreshold, searchParams, limit,
+				offset, payloadSelector, vectorsSelector, readConsistency, shardKeySelector, lookupFrom, timeout),
+			cancellationToken);
+
+	/// <summary>
+	/// Universally query points, returning the result of each point in every prefetch.
+	/// Covers all capabilities of search, recommend, discover, filters.
+	/// Also enables hybrid and multi-stage queries.
+	///
+	/// </summary>
+	/// <param name="collectionName">The name of the collection.</param>
+	/// <param name="withPrefetchScores">
+	/// If <c>true</c>, each point has <see cref="ScoredPoint.Prefetch"/> set to its result in every prefetch of the
+	/// request, in the same order as <paramref name="prefetch"/>: the score before the point was rescored by the
+	/// parent query, an unscored marker, or no result if the point did not come out of that prefetch.
+	/// </param>
+	/// <param name="query">Query to perform. If missing, returns points ordered by their IDs.</param>
+	/// <param name="prefetch">Sub-requests to perform first. If present, the query will be performed on the results of the prefetches.</param>
+	/// <param name="usingVector">Name of the vector to use for querying. If missing, the default vector is used. For a text query, the payload field whose text index to search.</param>
+	/// <param name="filter">Filter conditions - return only those points that satisfy the specified conditions.</param>
+	/// <param name="scoreThreshold">Return points with scores better than this threshold.</param>
+	/// <param name="searchParams">Search config.</param>
+	/// <param name="limit">Max number of results.</param>
+	/// <param name="offset">Offset of the result.</param>
+	/// <param name="payloadSelector">Options for specifying which payload to include or not.</param>
+	/// <param name="vectorsSelector">Options for specifying which vectors to include into the response.</param>
+	/// <param name="readConsistency">Options for specifying read consistency guarantees.</param>
+	/// <param name="shardKeySelector">Specify in which shards to look for the points, if not specified - look in all shards.</param>
+	/// <param name="lookupFrom">The location to use for IDs lookup, if not specified - use the current collection and the 'usingVector' vector</param>
+	/// <param name="timeout">If set, overrides global timeout setting for this request.</param>
+	/// <param name="cancellationToken">The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
+	/// </param>
+	public Task<IReadOnlyList<ScoredPoint>> QueryAsync(
+		string collectionName,
+		WithPrefetchScoresSelector withPrefetchScores,
+		Query? query = null,
+		IReadOnlyList<PrefetchQuery>? prefetch = null,
+		string? usingVector = null,
+		Filter? filter = null,
+		float? scoreThreshold = null,
+		SearchParams? searchParams = null,
+		ulong limit = 10,
+		ulong offset = 0,
+		WithPayloadSelector? payloadSelector = null,
+		WithVectorsSelector? vectorsSelector = null,
+		ReadConsistency? readConsistency = null,
+		ShardKeySelector? shardKeySelector = null,
+		LookupLocation? lookupFrom = null,
+		TimeSpan? timeout = null,
+		CancellationToken cancellationToken = default)
+	{
+		var request = CreateQueryPoints(collectionName, query, prefetch, usingVector, filter, scoreThreshold, searchParams,
+			limit, offset, payloadSelector, vectorsSelector, readConsistency, shardKeySelector, lookupFrom, timeout);
+		request.WithPrefetchScores = withPrefetchScores;
+
+		return QueryAsync(request, cancellationToken);
+	}
+
+	private static QueryPoints CreateQueryPoints(
+		string collectionName,
+		Query? query,
+		IReadOnlyList<PrefetchQuery>? prefetch,
+		string? usingVector,
+		Filter? filter,
+		float? scoreThreshold,
+		SearchParams? searchParams,
+		ulong limit,
+		ulong offset,
+		WithPayloadSelector? payloadSelector,
+		WithVectorsSelector? vectorsSelector,
+		ReadConsistency? readConsistency,
+		ShardKeySelector? shardKeySelector,
+		LookupLocation? lookupFrom,
+		TimeSpan? timeout)
 	{
 		var request = new QueryPoints
 		{
@@ -4712,7 +5206,7 @@ public class QdrantClient : IQdrantClient, IDisposable
 		if (timeout is not null)
 			request.Timeout = ConvertTimeout(timeout);
 
-		return await QueryAsync(request, cancellationToken).ConfigureAwait(false);
+		return request;
 	}
 
 	/// <inheritdoc />
@@ -4751,12 +5245,52 @@ public class QdrantClient : IQdrantClient, IDisposable
 	/// <param name="cancellationToken">
 	/// The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
 	/// </param>
-	public async Task<IReadOnlyList<BatchResult>> QueryBatchAsync(
+	public Task<IReadOnlyList<BatchResult>> QueryBatchAsync(
 		string collectionName,
 		IReadOnlyList<QueryPoints> queries,
 		ReadConsistency? readConsistency = null,
 		TimeSpan? timeout = null,
 		CancellationToken cancellationToken = default)
+		=> QueryBatchAsync(CreateQueryBatchPoints(collectionName, queries, readConsistency, timeout), cancellationToken);
+
+	/// <summary>
+	/// Universally query points in batch.
+	/// Covers all capabilities of search, recommend, discover, filters.
+	/// Also enables hybrid and multi-stage queries.
+	///
+	/// </summary>
+	/// <param name="collectionName">The name of the collection.</param>
+	/// <param name="queries">The queries to be performed in the batch.</param>
+	/// <param name="onError">
+	/// How an error in one of the queries affects the batch. With <see cref="BatchErrorMode.FailQuery"/>, a query that
+	/// fails on its own, such as one that references a missing point, reports the error in <see cref="BatchResult.Error"/>
+	/// and the other queries still run. Timeouts, unavailable shards and strict mode errors still fail the call.
+	/// The default, <see cref="BatchErrorMode.FailBatch"/>, fails the whole batch.
+	/// </param>
+	/// <param name="readConsistency">Options for specifying read consistency guarantees.</param>
+	/// <param name="timeout">If set, overrides global timeout setting for this request.</param>
+	/// <param name="cancellationToken">
+	/// The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
+	/// </param>
+	public Task<IReadOnlyList<BatchResult>> QueryBatchAsync(
+		string collectionName,
+		IReadOnlyList<QueryPoints> queries,
+		BatchErrorMode onError,
+		ReadConsistency? readConsistency = null,
+		TimeSpan? timeout = null,
+		CancellationToken cancellationToken = default)
+	{
+		var request = CreateQueryBatchPoints(collectionName, queries, readConsistency, timeout);
+		request.OnError = onError;
+
+		return QueryBatchAsync(request, cancellationToken);
+	}
+
+	private static QueryBatchPoints CreateQueryBatchPoints(
+		string collectionName,
+		IReadOnlyList<QueryPoints> queries,
+		ReadConsistency? readConsistency,
+		TimeSpan? timeout)
 	{
 		var request = new QueryBatchPoints
 		{
@@ -4776,7 +5310,7 @@ public class QdrantClient : IQdrantClient, IDisposable
 		if (timeout is not null)
 			request.Timeout = ConvertTimeout(timeout);
 
-		return await QueryBatchAsync(request, cancellationToken).ConfigureAwait(false);
+		return request;
 	}
 
 	/// <inheritdoc />
@@ -4947,21 +5481,42 @@ public class QdrantClient : IQdrantClient, IDisposable
 
 	/// <summary>
 	/// Delete snapshot for a given collection. Waits until the snapshot is deleted.
-	/// To delete it in the background, call <c>QdrantGrpcClient.Snapshots.DeleteAsync</c> with <c>Wait</c> set to <c>false</c>.
+	/// To delete it in the background, use the overload with a <c>wait</c> parameter.
 	/// </summary>
 	/// <param name="collectionName">The name of the collection</param>
 	/// <param name="snapshotName">The name of the snapshot</param>
 	/// <param name="cancellationToken">
 	/// The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
 	/// </param>
-	public async Task DeleteSnapshotAsync(string collectionName, string snapshotName, CancellationToken cancellationToken = default)
+	public Task DeleteSnapshotAsync(string collectionName, string snapshotName, CancellationToken cancellationToken = default)
+		=> DeleteSnapshotAsync(new DeleteSnapshotRequest { CollectionName = collectionName, SnapshotName = snapshotName },
+			cancellationToken);
+
+	/// <summary>
+	/// Delete snapshot for a given collection.
+	/// </summary>
+	/// <param name="collectionName">The name of the collection</param>
+	/// <param name="snapshotName">The name of the snapshot</param>
+	/// <param name="wait">
+	/// If <c>true</c>, wait until the snapshot is deleted. If <c>false</c>, delete the snapshot in the background.
+	/// </param>
+	/// <param name="cancellationToken">
+	/// The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
+	/// </param>
+	public Task DeleteSnapshotAsync(string collectionName, string snapshotName, bool wait,
+		CancellationToken cancellationToken = default)
+		=> DeleteSnapshotAsync(
+			new DeleteSnapshotRequest { CollectionName = collectionName, SnapshotName = snapshotName, Wait = wait },
+			cancellationToken);
+
+	private async Task DeleteSnapshotAsync(DeleteSnapshotRequest request, CancellationToken cancellationToken)
 	{
-		_logger.DeleteSnapshot(collectionName, snapshotName);
+		_logger.DeleteSnapshot(request.CollectionName, request.SnapshotName);
 
 		try
 		{
 			await _snapshotsClient.DeleteAsync(
-					new DeleteSnapshotRequest { CollectionName = collectionName, SnapshotName = snapshotName },
+					request,
 					deadline: _grpcTimeout == default ? null : DateTime.UtcNow.Add(_grpcTimeout),
 					cancellationToken: cancellationToken)
 				.ConfigureAwait(false);
@@ -4976,19 +5531,36 @@ public class QdrantClient : IQdrantClient, IDisposable
 
 	/// <summary>
 	/// Create snapshot for a whole storage. Waits until the snapshot is created.
-	/// To create it in the background, call <c>QdrantGrpcClient.Snapshots.CreateFullAsync</c> with <c>Wait</c> set to <c>false</c>.
+	/// To create it in the background, use the overload with a <c>wait</c> parameter.
 	/// </summary>
 	/// <param name="cancellationToken">
 	/// The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
 	/// </param>
 	public async Task<SnapshotDescription> CreateFullSnapshotAsync(CancellationToken cancellationToken = default)
+		=> (await CreateFullSnapshotAsync(new CreateFullSnapshotRequest(), cancellationToken).ConfigureAwait(false))!;
+
+	/// <summary>
+	/// Create snapshot for a whole storage.
+	/// </summary>
+	/// <param name="wait">
+	/// If <c>true</c>, wait until the snapshot is created and return its description.
+	/// If <c>false</c>, create the snapshot in the background and return <c>null</c>.
+	/// </param>
+	/// <param name="cancellationToken">
+	/// The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
+	/// </param>
+	public Task<SnapshotDescription?> CreateFullSnapshotAsync(bool wait, CancellationToken cancellationToken = default)
+		=> CreateFullSnapshotAsync(new CreateFullSnapshotRequest { Wait = wait }, cancellationToken);
+
+	private async Task<SnapshotDescription?> CreateFullSnapshotAsync(CreateFullSnapshotRequest request,
+		CancellationToken cancellationToken)
 	{
 		_logger.CreateFullSnapshot();
 
 		try
 		{
 			var response = await _snapshotsClient.CreateFullAsync(
-					new CreateFullSnapshotRequest(),
+					request,
 					deadline: _grpcTimeout == default ? null : DateTime.UtcNow.Add(_grpcTimeout),
 					cancellationToken: cancellationToken)
 				.ConfigureAwait(false);
@@ -5033,20 +5605,37 @@ public class QdrantClient : IQdrantClient, IDisposable
 
 	/// <summary>
 	/// Delete snapshot for a whole storage. Waits until the snapshot is deleted.
-	/// To delete it in the background, call <c>QdrantGrpcClient.Snapshots.DeleteFullAsync</c> with <c>Wait</c> set to <c>false</c>.
+	/// To delete it in the background, use the overload with a <c>wait</c> parameter.
 	/// </summary>
 	/// <param name="snapshotName">The name of the snapshot</param>
 	/// <param name="cancellationToken">
 	/// The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
 	/// </param>
-	public async Task DeleteFullSnapshotAsync(string snapshotName, CancellationToken cancellationToken = default)
+	public Task DeleteFullSnapshotAsync(string snapshotName, CancellationToken cancellationToken = default)
+		=> DeleteFullSnapshotAsync(new DeleteFullSnapshotRequest { SnapshotName = snapshotName }, cancellationToken);
+
+	/// <summary>
+	/// Delete snapshot for a whole storage.
+	/// </summary>
+	/// <param name="snapshotName">The name of the snapshot</param>
+	/// <param name="wait">
+	/// If <c>true</c>, wait until the snapshot is deleted. If <c>false</c>, delete the snapshot in the background.
+	/// </param>
+	/// <param name="cancellationToken">
+	/// The token to monitor for cancellation requests. The default value is <see cref="CancellationToken.None" />.
+	/// </param>
+	public Task DeleteFullSnapshotAsync(string snapshotName, bool wait, CancellationToken cancellationToken = default)
+		=> DeleteFullSnapshotAsync(new DeleteFullSnapshotRequest { SnapshotName = snapshotName, Wait = wait },
+			cancellationToken);
+
+	private async Task DeleteFullSnapshotAsync(DeleteFullSnapshotRequest request, CancellationToken cancellationToken)
 	{
-		_logger.DeleteFullSnapshot(snapshotName);
+		_logger.DeleteFullSnapshot(request.SnapshotName);
 
 		try
 		{
 			await _snapshotsClient.DeleteFullAsync(
-					new DeleteFullSnapshotRequest { SnapshotName = snapshotName },
+					request,
 					deadline: _grpcTimeout == default ? null : DateTime.UtcNow.Add(_grpcTimeout),
 					cancellationToken: cancellationToken)
 				.ConfigureAwait(false);

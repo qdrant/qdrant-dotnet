@@ -134,6 +134,51 @@ public class CollectionTests : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task CreateCollection_with_rescoring_strategy()
+	{
+		await _client.CreateCollectionAsync(
+			"collection_1",
+			new VectorParams { Size = 4, Distance = Distance.Cosine },
+			rescoringStrategy: RescoringStrategy.RescoringBySegment,
+			hnswConfig: new HnswConfigDiff { IndexingEffort = IndexingEffort.Low },
+			strictModeConfig: new StrictModeConfig { Enabled = true, RequireTenantFilter = true });
+
+		var info = await _client.GetCollectionInfoAsync("collection_1");
+		info.Config.RescoringStrategy.Should().Be(RescoringStrategy.RescoringBySegment);
+		info.Config.HnswConfig.IndexingEffort.Should().Be(IndexingEffort.Low);
+		info.Config.StrictModeConfig.RequireTenantFilter.Should().BeTrue();
+		info.Config.Metadata.Should().BeEmpty();
+
+		await _client.UpdateCollectionAsync("collection_1", RescoringStrategy.RescoringByShard);
+		info = await _client.GetCollectionInfoAsync("collection_1");
+		info.Config.RescoringStrategy.Should().Be(RescoringStrategy.RescoringByShard);
+
+		// Auto is not reported in collection info.
+		await _client.UpdateCollectionAsync("collection_1", RescoringStrategy.RescoringAuto,
+			metadata: new Dictionary<string, Value> { ["owner"] = "dotnet" });
+		info = await _client.GetCollectionInfoAsync("collection_1");
+		info.Config.HasRescoringStrategy.Should().BeFalse();
+		info.Config.Metadata["owner"].Should().Be((Value)"dotnet");
+	}
+
+	[Fact]
+	public async Task RecreateCollection_with_rescoring_strategy()
+	{
+		await _client.CreateCollectionAsync("collection_1", new VectorParams { Size = 4, Distance = Distance.Cosine });
+
+		await _client.RecreateCollectionAsync(
+			"collection_1",
+			new VectorParamsMap { Map = { ["image"] = new VectorParams { Size = 4, Distance = Distance.Dot } } },
+			RescoringStrategy.RescoringBySegment,
+			metadata: new Dictionary<string, Value> { ["owner"] = "dotnet" });
+
+		var info = await _client.GetCollectionInfoAsync("collection_1");
+		info.Config.RescoringStrategy.Should().Be(RescoringStrategy.RescoringBySegment);
+		info.Config.Params.VectorsConfig.ParamsMap.Map.Should().ContainKey("image");
+		info.Config.Metadata["owner"].Should().Be((Value)"dotnet");
+	}
+
+	[Fact]
 	public async Task RecreateCollection_with_id_tracker()
 	{
 		await _client.CreateCollectionAsync("collection_1", new VectorParams { Size = 4, Distance = Distance.Cosine });
