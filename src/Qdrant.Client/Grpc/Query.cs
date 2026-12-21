@@ -34,6 +34,13 @@ public partial class Query
 	public static implicit operator Query(Fusion input) => new() { Fusion = input };
 
 	/// <summary>
+	/// Implicitly converts a <see cref="Dbsf"/> to a new instance of <see cref="Query"/> for parameterized distribution-based score fusion.
+	/// </summary>
+	/// <param name="dbsf">An instance of <see cref="Dbsf"/></param>
+	/// <returns>a new instance of <see cref="Query"/></returns>
+	public static implicit operator Query(Dbsf dbsf) => new() { Dbsf = dbsf };
+
+	/// <summary>
 	/// Implicitly converts a <see cref="Rrf"/>  to a new instance of <see cref="Query"/> for reciprocal rank fusion.
 	/// </summary>
 	/// <param name="rrf">An instance of <see cref="Rrf"/></param>

@@ -195,6 +195,27 @@ public class QdrantServerlessClient : IDisposable
 		CancellationToken cancellationToken = default)
 		=> _points.QueryAsync(collectionName, query, prefetch, usingVector, filter, scoreThreshold, searchParams, limit, offset, payloadSelector, vectorsSelector, readConsistency, shardKeySelector, lookupFrom, timeout, cancellationToken);
 
+	/// <inheritdoc cref="QdrantClient.QueryAsync(string, WithPrefetchScoresSelector, Query?, IReadOnlyList{PrefetchQuery}?, string?, Filter?, float?, SearchParams?, ulong, ulong, WithPayloadSelector?, WithVectorsSelector?, ReadConsistency?, ShardKeySelector?, LookupLocation?, TimeSpan?, CancellationToken)"/>
+	public Task<IReadOnlyList<ScoredPoint>> QueryAsync(
+		string collectionName,
+		WithPrefetchScoresSelector withPrefetchScores,
+		Query? query = null,
+		IReadOnlyList<PrefetchQuery>? prefetch = null,
+		string? usingVector = null,
+		Filter? filter = null,
+		float? scoreThreshold = null,
+		SearchParams? searchParams = null,
+		ulong limit = 10,
+		ulong offset = 0,
+		WithPayloadSelector? payloadSelector = null,
+		WithVectorsSelector? vectorsSelector = null,
+		ReadConsistency? readConsistency = null,
+		ShardKeySelector? shardKeySelector = null,
+		LookupLocation? lookupFrom = null,
+		TimeSpan? timeout = null,
+		CancellationToken cancellationToken = default)
+		=> _points.QueryAsync(collectionName, withPrefetchScores, query, prefetch, usingVector, filter, scoreThreshold, searchParams, limit, offset, payloadSelector, vectorsSelector, readConsistency, shardKeySelector, lookupFrom, timeout, cancellationToken);
+
 	/// <summary>
 	/// Universally queries points: search, recommend, discover, hybrid and multi-stage queries.
 	/// </summary>
@@ -220,6 +241,16 @@ public class QdrantServerlessClient : IDisposable
 		TimeSpan? timeout = null,
 		CancellationToken cancellationToken = default)
 		=> _points.QueryBatchAsync(collectionName, queries, readConsistency, timeout, cancellationToken);
+
+	/// <inheritdoc cref="QdrantClient.QueryBatchAsync(string, IReadOnlyList{QueryPoints}, BatchErrorMode, ReadConsistency?, TimeSpan?, CancellationToken)"/>
+	public Task<IReadOnlyList<BatchResult>> QueryBatchAsync(
+		string collectionName,
+		IReadOnlyList<QueryPoints> queries,
+		BatchErrorMode onError,
+		ReadConsistency? readConsistency = null,
+		TimeSpan? timeout = null,
+		CancellationToken cancellationToken = default)
+		=> _points.QueryBatchAsync(collectionName, queries, onError, readConsistency, timeout, cancellationToken);
 
 	/// <summary>
 	/// Runs several queries in one request.

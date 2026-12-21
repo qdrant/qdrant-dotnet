@@ -28,6 +28,51 @@ public class SnapshotTests : IAsyncLifetime
 	}
 
 	[Fact]
+	public async Task CreateAndDeleteSnapshot_without_wait()
+	{
+		await _client.CreateCollectionAsync("collection_1", new VectorParams { Size = 4, Distance = Distance.Cosine });
+
+		var description = await _client.CreateSnapshotAsync("collection_1", wait: false);
+		description.Should().BeNull();
+
+		var snapshots = await WaitForSnapshots(() => _client.ListSnapshotsAsync("collection_1"), 1);
+		await _client.DeleteSnapshotAsync("collection_1", snapshots[0].Name, wait: false);
+		await WaitForSnapshots(() => _client.ListSnapshotsAsync("collection_1"), 0);
+
+		description = await _client.CreateSnapshotAsync("collection_1", wait: true);
+		description.Should().NotBeNull();
+		await _client.DeleteSnapshotAsync("collection_1", description!.Name, wait: true);
+		(await _client.ListSnapshotsAsync("collection_1")).Should().BeEmpty();
+	}
+
+	[Fact]
+	public async Task CreateAndDeleteFullSnapshot_without_wait()
+	{
+		await _client.CreateCollectionAsync("collection_1", new VectorParams { Size = 4, Distance = Distance.Cosine });
+
+		var description = await _client.CreateFullSnapshotAsync(wait: false);
+		description.Should().BeNull();
+
+		var snapshots = await WaitForSnapshots(() => _client.ListFullSnapshotsAsync(), 1);
+		await _client.DeleteFullSnapshotAsync(snapshots[0].Name, wait: false);
+		await WaitForSnapshots(() => _client.ListFullSnapshotsAsync(), 0);
+	}
+
+	private static async Task<IReadOnlyList<SnapshotDescription>> WaitForSnapshots(
+		Func<Task<IReadOnlyList<SnapshotDescription>>> list, int count)
+	{
+		for (var i = 0; i < 100; i++)
+		{
+			var snapshots = await list();
+			if (snapshots.Count == count)
+				return snapshots;
+			await Task.Delay(100);
+		}
+
+		throw new TimeoutException($"Expected {count} snapshots");
+	}
+
+	[Fact]
 	public Task DeleteSnapshot_with_missing_snapshot() =>
 		Assert.ThrowsAsync<RpcException>(() =>
 			_client.DeleteSnapshotAsync("collection_1", "snapshot_1"));
